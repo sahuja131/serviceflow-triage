@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env*
+*.log
+*.key
+*.pem
+.DS_Store
+.idea/
+.vscode/
+private/
+data/
+*.csv
+*.db
+*.sqlite*
+evaluation-results.json

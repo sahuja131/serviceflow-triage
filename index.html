@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ServiceFlow AI – ticket review demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f8;color:#17293e;font:16px system-ui,sans-serif}header{background:#17293e;color:white;padding:24px 5vw}header p{color:#b9d7e8;margin:6px 0}main{max-width:1050px;margin:24px auto;padding:0 16px}section{background:white;border:1px solid #d9e1ed;border-radius:13px;padding:20px;margin:16px 0}h1,h2{margin:0 0 8px}h1{font-size:25px}h2{font-size:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}textarea{width:100%;min-height:110px;border:1px solid #a7b6cb;border-radius:8px;padding:12px;font:inherit;resize:vertical}button{background:#17675b;color:white;border:0;border-radius:7px;padding:11px 14px;font:inherit;font-weight:600;margin:5px 4px 5px 0;cursor:pointer}button.sample{background:#e5edf5;color:#14293e;font-size:14px}button:disabled{opacity:.5;cursor:default}.pill{display:inline-block;border-radius:20px;background:#e0f2ef;color:#075448;padding:5px 11px;font-weight:700;text-transform:uppercase;font-size:13px}.muted{color:#52677e;font-size:14px}.note{color:#614711;background:#fff5d9;padding:10px;border-radius:7px}.log li{margin-bottom:7px}.source{font-weight:650;color:#17675b}@media(max-width:750px){.grid{grid-template-columns:1fr}}
+</style></head><body><header><h1>ServiceFlow AI</h1><p>Support intelligence · Local prototype 0.1</p></header><main>
+<p class="note">Fictional demonstration only. No live integrations, no messages sent, no commands run. An approved draft is only a local review decision.</p>
+<div class="grid"><section><h2>Incoming ticket</h2><p class="muted">Choose an example or type a fictional issue.</p><button class="sample">Room display says no signal</button><button class="sample">Room has no audio</button><button class="sample">Two rooms lost AV after a building outage</button><button class="sample">Printer is jammed in reception</button><textarea id="ticket" placeholder="Describe the issue…"></textarea><button id="triage">Draft next step</button><p id="error" role="alert" class="muted"></p></section>
+<section><h2>Technician review</h2><p><span id="status" class="pill">Waiting for ticket</span></p><p id="source" class="source"></p><p id="score" class="muted"></p><label for="draft">Proposed response (editable)</label><textarea id="draft" disabled></textarea><button id="approve" disabled>Approve draft locally</button><button id="reject" disabled>Hold for review</button><p class="muted">No customer will receive these messages.</p></section></div>
+<section><h2>Session review log</h2><p class="muted">Local to this page; refreshed sessions reset the log.</p><ol class="log" id="log"></ol></section>
+<section><h2>Approved fictional runbooks</h2><div id="books"></div></section></main>
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+document.querySelectorAll(".sample").forEach(b=>b.onclick=()=>{$("ticket").value=b.textContent;});
+$("triage").onclick=async()=>{const t=$("ticket").value;$("error").textContent="";current=null;$("approve").disabled=$("reject").disabled=$("draft").disabled=true;
+try{const res=await fetch("/triage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ticket:t})});const data=await res.json();if(!res.ok)throw Error(data.error);
+current={...data,ticket:t};$("status").textContent=data.status;$("source").textContent=data.source ? "Source: "+data.source : "No approved matching source";$("score").textContent="Retrieval similarity: "+data.retrieval_score+" (not a confidence probability)";$("draft").value=data.draft;$("draft").disabled=$("approve").disabled=$("reject").disabled=false;
+}catch(e){$("error").textContent="Unable to triage: "+e.message;}}
+function review(decision){if(!current)return;const li=document.createElement("li");li.textContent=decision+" · "+current.status+" · "+(current.source||"No source")+" · "+current.ticket+" · "+$("draft").value;$("log").prepend(li);current=null;$("approve").disabled=$("reject").disabled=true;}
+$("approve").onclick=()=>review("Approved locally");$("reject").onclick=()=>review("Held");
+fetch("/runbooks").then(r=>r.json()).then(books=>books.forEach(b=>{let p=document.createElement("p");let strong=document.createElement("strong");strong.textContent=b.id+" · "+b.title;p.append(strong,document.createElement("br"),document.createTextNode(b.procedure));$("books").append(p)}));
+</script></body></html>
